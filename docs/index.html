@@ -135,7 +135,7 @@
     let anneesDispo = ["2024"], votesChart = null;
 
     const map = L.map("map").setView([44.28, 2.68], 9);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { maxZoom: 18, attribution: "&copy; OSM &copy; CARTO" }).addTo(map);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap" }).addTo(map);
     const hoverTT = L.tooltip({ sticky: true, direction: "top", offset: [0, -10], className: "hover-tt", opacity: 0.98 });
     const legend = L.control({ position: "bottomright" });
     legend.onAdd = () => { const d = L.DomUtil.create("div", "legend"); d.id = "mapLegend"; return d; };
