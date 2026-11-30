@@ -135,7 +135,7 @@
     let anneesDispo = ["2024"], votesChart = null;
 
     const map = L.map("map").setView([44.28, 2.68], 9);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap" }).addTo(map);
+    L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}", { maxZoom: 18, attribution: "&copy; IGN-F/Géoplateforme" }).addTo(map);
     const hoverTT = L.tooltip({ sticky: true, direction: "top", offset: [0, -10], className: "hover-tt", opacity: 0.98 });
     const legend = L.control({ position: "bottomright" });
     legend.onAdd = () => { const d = L.DomUtil.create("div", "legend"); d.id = "mapLegend"; return d; };
