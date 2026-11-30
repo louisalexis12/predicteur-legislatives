@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Législatives (2002–2024) & INSEE — Aveyron (12)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1e293b; }
+    header { height: 64px; background: #0f172a; color: #fff; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    header h1 { font-size: 1.02rem; font-weight: 600; }
+    .controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .control-group { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+    select, input[type="range"] { padding: 5px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 0.88rem; cursor: pointer; }
+    .year-badge { background: #2563eb; padding: 4px 10px; border-radius: 999px; font-weight: 700; min-width: 54px; text-align: center; }
+    main { display: flex; height: calc(100vh - 64px); width: 100%; }
+    #map { flex: 1; height: 100%; min-height: 450px; background: #e2e8f0; }
+    aside { width: 450px; height: 100%; background: #fff; border-left: 1px solid #e2e8f0; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #fafbfc; }
+    .card h2 { font-size: 0.95rem; margin-bottom: 4px; color: #0f172a; }
+    .subtitle { font-size: 0.78rem; color: #64748b; margin-bottom: 8px; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; }
+    .kpi-label { font-size: 0.72rem; color: #64748b; }
+    .kpi-val { font-size: 0.9rem; font-weight: 700; margin-top: 2px; }
+    .rank-toolbar { display: flex; gap: 8px; margin-bottom: 8px; }
+    .rank-toolbar input { flex: 1; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.84rem; }
+    .rank-toolbar button { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; font-size: 0.8rem; font-weight: 600; color: #0f172a; }
+    .rank-scroll { max-height: 280px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; }
+    .rank-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid #f1f5f9; font-size: 0.83rem; }
+    .rank-row.clickable { cursor: pointer; }
+    .rank-row.clickable:hover { background: #eff6ff; }
+    .rank-row.active { background: #dbeafe; font-weight: 600; }
+    .rank-row:last-child { border-bottom: none; }
+    .badge-circo { background: #e2e8f0; color: #0f172a; padding: 1px 5px; border-radius: 4px; font-weight: 600; font-size: 0.72rem; margin-left: 4px; }
+    .legend { background: rgba(255,255,255,0.96); padding: 10px 12px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.18); font-size: 0.8rem; }
+    .legend-item { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    .legend-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(15,23,42,0.25); }
+    .hover-tt { background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.45; }
+    .commune-label { background: rgba(255,255,255,0.86); border: 1px solid rgba(15,23,42,0.25); border-radius: 4px; padding: 1px 4px; font-size: 10px; font-weight: 600; color: #0f172a; pointer-events: none; }
+    canvas { max-height: 170px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Législatives & INSEE — Aveyron (12)</h1>
+    <div class="controls">
+      <div class="control-group">
+        <label for="varSelect">Indicateur :</label>
+        <select id="varSelect">
+          <option value="bloc_en_tete" selected>Bloc arrivé en tête</option>
+          <optgroup label="Résultats électoraux (1er tour)">
+            <option value="participation_pct">Participation (%)</option>
+            <option value="vote_extreme_gauche">Extrême gauche — LFI/NFP/UG/PCF (%)</option>
+            <option value="vote_gauche">Gauche (%)</option>
+            <option value="vote_centre">Centre — ENS (%)</option>
+            <option value="vote_droite">Droite — LR/DVD (%)</option>
+            <option value="vote_extreme_droite">Extrême droite — RN/UXD/REC (%)</option>
+          </optgroup>
+          <optgroup label="Indicateurs INSEE">
+            <option value="population">Population (habitants)</option>
+            <option value="evol_demographique_pct">Évolution démographique (%/an)</option>
+            <option value="taux_chomage_pct">Taux de chômage (%)</option>
+            <option value="taux_retraites_pct">Part de retraités / 65+ (%)</option>
+            <option value="revenu_median_eur">Revenu médian (€)</option>
+            <option value="taux_proprietaires_pct">Part de propriétaires (%)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="yearSlider">Scrutin :</label>
+        <input type="range" id="yearSlider" min="0" max="0" step="1" value="0" />
+        <span id="yearBadge" class="year-badge">2024</span>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div id="map"></div>
+    <aside>
+      <div class="card">
+        <h2 id="communeTitle">Sélectionnez une commune</h2>
+        <div class="subtitle" id="communeMeta">Survolez pour voir le Top 3 · Cliquez pour détailler</div>
+        <div id="communeTop3"></div>
+        <div class="kpi-grid" id="communeKpis"></div>
+      </div>
+
+      <div class="card">
+        <h2>Évolution des blocs sur la commune</h2>
+        <canvas id="votesChart"></canvas>
+      </div>
+
+      <div class="card">
+        <h2>Classement des circonscriptions</h2>
+        <div id="rankCircoList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Classement toutes communes confondues</h2>
+        <div class="rank-toolbar">
+          <input type="text" id="searchCommune" placeholder="Rechercher une commune..." />
+          <button id="toggleSort">↓ Décroissant</button>
+        </div>
+        <div class="rank-scroll" id="rankCommuneList"></div>
+      </div>
+    </aside>
+  </main>
+  <script>
+    const BLOCS = [
+      { cle: "vote_extreme_gauche", nom: "Extrême gauche", couleur: "#dc2626" },
+      { cle: "vote_gauche", nom: "Gauche", couleur: "#f472b6" },
+      { cle: "vote_centre", nom: "Centre (ENS)", couleur: "#f97316" },
+      { cle: "vote_droite", nom: "Droite", couleur: "#2563eb" },
+      { cle: "vote_extreme_droite", nom: "Extrême droite", couleur: "#090d16" }
+    ];
+    const UNITES = {
+      participation_pct: " %", vote_extreme_gauche: " %", vote_gauche: " %",
+      vote_centre: " %", vote_droite: " %", vote_extreme_droite: " %",
+      population: " hab.", evol_demographique_pct: " %/an", taux_chomage_pct: " %",
+      taux_retraites_pct: " %", revenu_median_eur: " €", taux_proprietaires_pct: " %"
+    };
+    const PALETTES = {
+      vote_extreme_gauche: ["#fef2f2", "#fecaca", "#f87171", "#ef4444", "#dc2626"],
+      vote_gauche: ["#fdf2f8", "#fbcfe8", "#f9a8d4", "#f472b6", "#db2777"],
+      vote_centre: ["#fff7ed", "#fed7aa", "#fdba74", "#fb923c", "#f97316"],
+      vote_droite: ["#eff6ff", "#bfdbfe", "#60a5fa", "#3b82f6", "#2563eb"],
+      vote_extreme_droite: ["#f1f5f9", "#94a3b8", "#3b82f6", "#1e3a8a", "#090d16"]
+    };
+    const PALETTE_DEF = ["#f1f5f9", "#93c5fd", "#3b82f6", "#1d4ed8", "#0f172a"];
+    const INSEE_KEYS = new Set(["population", "evol_demographique_pct", "taux_chomage_pct", "taux_retraites_pct", "revenu_median_eur", "taux_proprietaires_pct"]);
+
+    let geoData = null, geoLayer = null, layerByCode = {}, selectedCode = "12202", triDesc = true;
+    let anneesDispo = ["2024"], votesChart = null;
+
+    const map = L.map("map").setView([44.28, 2.68], 9);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { maxZoom: 18, attribution: "&copy; OSM &copy; CARTO" }).addTo(map);
+    const hoverTT = L.tooltip({ sticky: true, direction: "top", offset: [0, -10], className: "hover-tt", opacity: 0.98 });
+    const legend = L.control({ position: "bottomright" });
+    legend.onAdd = () => { const d = L.DomUtil.create("div", "legend"); d.id = "mapLegend"; return d; };
+    legend.addTo(map);
+
+    function getAnnee() { return anneesDispo[parseInt(document.getElementById("yearSlider").value, 10)] || "2024"; }
+    function formatVal(val, cle) {
+      if (typeof val !== "number") return "-";
+      const u = UNITES[cle] || "";
+      return (cle === "population" || cle === "revenu_median_eur") ? val.toLocaleString("fr-FR") + u : val + u;
+    }
+    function getVal(feature, cle, annee) {
+      if (cle === "population") return feature.properties.population;
+      if (INSEE_KEYS.has(cle)) return feature.properties.historique?.["2024"]?.[cle];
+      return feature.properties.historique?.[annee]?.[cle];
+    }
+    function getBlocEnTete(d) {
+      if (!d) return null;
+      let best = null;
+      BLOCS.forEach(b => {
+        const v = d[b.cle];
+        if (typeof v === "number" && (!best || v > best.score)) best = { nom: b.nom, couleur: b.couleur, score: v };
+      });
+      return best;
+    }
+    function getCouleur(val, min, max, pal) {
+      if (typeof val !== "number") return "#cbd5e1";
+      if (max === min) return pal[3];
+      const r = Math.max(0, Math.min(1, (val - min) / (max - min)));
+      return pal[Math.min(pal.length - 1, Math.floor(r * pal.length))];
+    }
+    function majEtiquettes() {
+      const show = map.getZoom() >= 10;
+      document.querySelectorAll(".commune-label").forEach(el => el.style.display = show ? "block" : "none");
+    }
+    map.on("zoomend", majEtiquettes);
+
+    function dessiner() {
+      const an = getAnnee();
+      const v = document.getElementById("varSelect").value;
+      const modeBloc = v === "bloc_en_tete";
+      const pal = PALETTES[v] || PALETTE_DEF;
+      const vals = geoData.features.map(f => getVal(f, v, an)).filter(x => typeof x === "number");
+      const min = vals.length ? Math.min(...vals) : 0;
+      const max = vals.length ? Math.max(...vals) : 100;
+
+      if (geoLayer) map.removeLayer(geoLayer);
+      layerByCode = {};
+
+      geoLayer = L.geoJSON(geoData, {
+        style: f => {
+          const d = f.properties.historique?.[an] || {};
+          const sel = f.properties.code_commune === selectedCode;
+          if (modeBloc) {
+            const g = getBlocEnTete(d);
+            return { fillColor: g ? g.couleur : "#cbd5e1", weight: sel ? 3 : 0.9, color: sel ? "#000" : "#1e293b", fillOpacity: g ? Math.max(0.5, Math.min(0.95, g.score / 50)) : 0.35 };
+          }
+          return { fillColor: getCouleur(getVal(f, v, an), min, max, pal), weight: sel ? 3 : 0.9, color: sel ? "#000" : "#1e293b", fillOpacity: 0.85 };
+        },
+        onEachFeature: (f, layer) => {
+          const p = f.properties;
+          const d = p.historique?.[an] || {};
+          layerByCode[p.code_commune] = layer;
+          layer.bindTooltip(p.nom_commune, { permanent: true, direction: "center", className: "commune-label" });
+          layer.on("mouseover", e => {
+            const top3 = (d.top3_candidats || []).map((c, i) => `<div>${i + 1}. <b>${c.nom}</b> (${c.etiquette}) — <b>${c.score_pct} %</b></div>`).join("");
+            const ligneInd = !modeBloc ? `<div style="margin-top:4px;color:#93c5fd;">Valeur : <b>${formatVal(getVal(f, v, an), v)}</b></div>` : "";
+            hoverTT.setContent(
+              `<div><b>${p.nom_commune}</b> (${p.code_commune}) · Circo <b>${p.code_circo}</b> · ${an}</div>` +
+              `<div style="color:#94a3b8;margin-bottom:4px;">Participation : ${d.participation_pct ?? "-"} % · Pop : ${formatVal(p.population, "population")}</div>` +
+              (top3 || "<div>Donnée indisponible pour cette année</div>") + ligneInd
+            ).setLatLng(e.latlng).addTo(map);
+          });
+          layer.on("mousemove", e => hoverTT.setLatLng(e.latlng));
+          layer.on("mouseout", () => map.removeLayer(hoverTT));
+          layer.on("click", () => { selectedCode = p.code_commune; dessiner(); majPanneau(); });
+        }
+      }).addTo(map);
+
+      majEtiquettes();
+      document.getElementById("mapLegend").innerHTML = modeBloc
+        ? `<strong>Bloc en tête (${an})</strong>` + BLOCS.map(b => `<div class="legend-item"><span class="legend-swatch" style="background:${b.couleur}"></span>${b.nom}</div>`).join("")
+        : (vals.length ? `<strong>Min : ${formatVal(min, v)} · Max : ${formatVal(max, v)}</strong>` : `<strong>Donnée indisponible</strong>`);
+      majClassements();
+    }
+
+    function majPanneau() {
+      const an = getAnnee();
+      const f = geoData.features.find(x => x.properties.code_commune === selectedCode) || geoData.features[0];
+      if (!f) return;
+      const p = f.properties;
+      const d = p.historique?.[an] || {};
+      const dInsee = p.historique?.["2024"] || {};
+      document.getElementById("communeTitle").textContent = p.nom_commune;
+      document.getElementById("communeMeta").textContent = `INSEE ${p.code_commune} · Circo ${p.code_circo} · Scrutin ${an}`;
+      document.getElementById("communeTop3").innerHTML = (d.top3_candidats || []).map((c, i) =>
+        `<div class="rank-row"><span>${i + 1}. <b>${c.nom}</b> (${c.etiquette})</span><b>${c.score_pct} %</b></div>`
+      ).join("");
+      const kpis = [
+        { l: "Population", v: formatVal(p.population, "population") },
+        { l: "Évol. démo", v: formatVal(dInsee.evol_demographique_pct, "evol_demographique_pct") },
+        { l: "Taux de chômage", v: formatVal(dInsee.taux_chomage_pct, "taux_chomage_pct") },
+        { l: "Retraités / 65+", v: formatVal(dInsee.taux_retraites_pct, "taux_retraites_pct") },
+        { l: "Revenu médian", v: formatVal(dInsee.revenu_median_eur, "revenu_median_eur") },
+        { l: "Propriétaires", v: formatVal(dInsee.taux_proprietaires_pct, "taux_proprietaires_pct") }
+      ];
+      document.getElementById("communeKpis").innerHTML = kpis.map(k => `<div class="kpi"><div class="kpi-label">${k.l}</div><div class="kpi-val">${k.v}</div></div>`).join("");
+
+      if (votesChart) votesChart.destroy();
+      votesChart = new Chart(document.getElementById("votesChart"), {
+        type: "line",
+        data: {
+          labels: anneesDispo,
+          datasets: BLOCS.map(b => ({
+            label: b.nom,
+            data: anneesDispo.map(a => p.historique?.[a]?.[b.cle] ?? null),
+            borderColor: b.couleur, backgroundColor: b.couleur, tension: 0.25
+          }))
+        },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+      });
+    }
+
+    function majClassements() {
+      const an = getAnnee();
+      const v = document.getElementById("varSelect").value;
+      const cle = v === "bloc_en_tete" ? "participation_pct" : v;
+      const filtre = (document.getElementById("searchCommune").value || "").trim().toLowerCase();
+
+      const agg = {};
+      geoData.features.forEach(f => {
+        const p = f.properties, val = getVal(f, cle, an);
+        if (typeof val !== "number") return;
+        const c = p.code_circo;
+        if (!agg[c]) agg[c] = { somme: 0, poids: 0 };
+        if (cle === "population") { agg[c].somme += val; agg[c].poids = 1; }
+        else { const poids = p.population || p.inscrits || 1; agg[c].somme += val * poids; agg[c].poids += poids; }
+      });
+      const circos = Object.keys(agg).map(c => ({ circo: c, val: Math.round((agg[c].somme / agg[c].poids) * 100) / 100 }))
+        .sort((a, b) => triDesc ? b.val - a.val : a.val - b.val);
+      document.getElementById("rankCircoList").innerHTML = circos.map((x, i) =>
+        `<div class="rank-row"><span>${i + 1}. <span class="badge-circo">Circo ${x.circo}</span></span><b>${formatVal(x.val, cle)}</b></div>`
+      ).join("");
+
+      const toutes = geoData.features.map(f => ({
+        code: f.properties.code_commune, nom: f.properties.nom_commune, circo: f.properties.code_circo, val: getVal(f, cle, an)
+      })).filter(x => typeof x.val === "number").sort((a, b) => triDesc ? b.val - a.val : a.val - b.val);
+
+      const lignes = toutes.map((x, idx) => ({ ...x, rang: idx + 1 })).filter(x => !filtre || x.nom.toLowerCase().includes(filtre));
+      document.getElementById("rankCommuneList").innerHTML = lignes.length
+        ? lignes.map(x => `<div class="rank-row clickable ${x.code === selectedCode ? "active" : ""}" data-code="${x.code}"><span><b>#${x.rang}</b> ${x.nom}<span class="badge-circo">${x.circo}</span></span><b>${formatVal(x.val, cle)}</b></div>`).join("")
+        : `<div class="rank-row">Aucune commune correspondante.</div>`;
+
+      document.querySelectorAll("#rankCommuneList .rank-row.clickable").forEach(el => {
+        el.addEventListener("click", () => {
+          selectedCode = el.getAttribute("data-code");
+          dessiner(); majPanneau();
+          if (layerByCode[selectedCode]) map.fitBounds(layerByCode[selectedCode].getBounds(), { maxZoom: 12, padding: [40, 40] });
+        });
+      });
+    }
+
+    fetch("./aveyron_communes.geojson?_=" + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        geoData = data;
+        const setAn = new Set();
+        data.features.forEach(f => Object.keys(f.properties.historique || {}).forEach(a => setAn.add(a)));
+        anneesDispo = Array.from(setAn).sort();
+        const slider = document.getElementById("yearSlider");
+        slider.max = Math.max(0, anneesDispo.length - 1);
+        slider.value = slider.max;
+        document.getElementById("yearBadge").textContent = getAnnee();
+        dessiner();
+        map.fitBounds(geoLayer.getBounds(), { padding: [20, 20] });
+        majPanneau();
+      });
+
+    document.getElementById("yearSlider").addEventListener("input", () => {
+      document.getElementById("yearBadge").textContent = getAnnee();
+      dessiner(); majPanneau();
+    });
+    document.getElementById("varSelect").addEventListener("change", dessiner);
+    document.getElementById("searchCommune").addEventListener("input", majClassements);
+    document.getElementById("toggleSort").addEventListener("click", () => {
+      triDesc = !triDesc;
+      document.getElementById("toggleSort").textContent = triDesc ? "↓ Décroissant" : "↑ Croissant";
+      majClassements();
+    });
+  </script>
+</body>
+</html>
