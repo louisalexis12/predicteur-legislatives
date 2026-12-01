@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulateur Législatives (T1 & T2) — Aveyron (12)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1e293b; }
+    header { height: 60px; background: #0f172a; color: #fff; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    header h1 { font-size: 1.02rem; font-weight: 600; }
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    .tour-switch { display: flex; background: #1e293b; border-radius: 6px; padding: 3px; border: 1px solid #334155; }
+    .tour-btn { border: none; background: transparent; color: #cbd5e1; padding: 5px 12px; border-radius: 4px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .tour-btn.active { background: #2563eb; color: #fff; }
+    .nav-links a { color: #93c5fd; text-decoration: none; font-size: 0.86rem; font-weight: 600; }
+    .nav-links a:hover { text-decoration: underline; }
+    main { display: flex; height: calc(100vh - 60px); width: 100%; }
+    #map { flex: 1; height: 100%; background: #e2e8f0; }
+    aside { width: 470px; height: 100%; background: #fff; border-left: 1px solid #e2e8f0; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #fafbfc; }
+    .card h2 { font-size: 0.94rem; margin-bottom: 6px; color: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+    .subtitle { font-size: 0.77rem; color: #64748b; margin-bottom: 9px; }
+    .slider-row { margin-bottom: 8px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.83rem; font-weight: 600; margin-bottom: 3px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+    input[type="range"] { width: 100%; cursor: pointer; }
+    button.reset-btn { padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; font-size: 0.77rem; font-weight: 600; }
+    button.reset-btn:hover { background: #f1f5f9; }
+    .circo-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 9px 10px; margin-bottom: 9px; }
+    .circo-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.87rem; margin-bottom: 5px; }
+    .tour-tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #475569; margin: 6px 0 3px; display: flex; justify-content: space-between; }
+    .bar-wrap { display: flex; height: 9px; border-radius: 999px; overflow: hidden; margin-bottom: 5px; background: #e2e8f0; }
+    .scores-mini { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.75rem; color: #334155; }
+    .badge-bascule { background: #fef3c7; color: #92400e; padding: 2px 7px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .badge-config { background: #e0e7ff; color: #3730a3; padding: 1px 6px; border-radius: 4px; font-size: 0.71rem; font-weight: 700; }
+    .hover-tt { background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.45; }
+    .toggle-row { display: flex; align-items: flex-start; gap: 7px; font-size: 0.79rem; margin-bottom: 6px; cursor: pointer; line-height: 1.3; }
+    .toggle-row input { margin-top: 2px; }
+    .insee-meta { font-size: 0.73rem; color: #94a3b8; margin-top: 5px; padding-top: 5px; border-top: 1px solid #334155; }
+    .t2-box { background: #f8fafc; border-top: 1px dashed #cbd5e1; margin-top: 7px; padding-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Simulateur Législatives (T1 & T2) — Aveyron (12)</h1>
+    <div class="header-right">
+      <div class="tour-switch">
+        <button class="tour-btn active" id="btnMapT1">Carte : 1er tour</button>
+        <button class="tour-btn" id="btnMapT2">Carte : 2nd tour</button>
+      </div>
+      <div class="nav-links"><a href="./index.html">← Observatoire</a></div>
+    </div>
+  </header>
+  <main>
+    <div id="map"></div>
+    <aside>
+      <!-- 1. CURSEURS 1ER TOUR -->
+      <div class="card">
+        <h2>
+          <span>1. Dynamique par bloc (1er tour vs 2024)</span>
+          <button class="reset-btn" id="resetBtn">Réinitialiser</button>
+        </h2>
+        <div class="subtitle">Ajustez les rapports de force en points de %</div>
+        <div id="slidersContainer"></div>
+        <label class="toggle-row" style="margin-top:8px;font-weight:600;">
+          <input type="checkbox" id="highlightBascules" checked />
+          <span>Surligner en jaune les communes qui basculent (vs 2024 T1)</span>
+        </label>
+      </div>
+
+      <!-- 2. PONDÉRATION INSEE -->
+      <div class="card">
+        <h2>
+          <span>2. Pondération socio-démographique (INSEE)</span>
+          <span id="inseeWeightVal" style="font-size:0.82rem;color:#2563eb;">1.5 pt</span>
+        </h2>
+        <div class="subtitle">Intensité par critère actif (<span id="avgRevLabel">moyenne dép. en cours...</span>)</div>
+        <div class="slider-row">
+          <input type="range" id="inseeWeight" min="0" max="5" step="0.5" value="1.5" />
+        </div>
+        <label class="toggle-row">
+          <input type="checkbox" id="f_revenu" checked />
+          <span><b>Revenu médian :</b> &gt; moy. dép. (Centre, Droite, ED) / &lt; moy. (Gauche, EG, un peu ED)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="f_demo" checked />
+          <span><b>Évol. démographique :</b> &lt; 0 % (Centre, Droite, ED) / &gt; 0,2 % (Gauche, EG)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="f_retraites" checked />
+          <span><b>Retraités (65+) :</b> &gt; 30 % (ED) / &lt; 30 % (Centre, Gauche, EG)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="f_chomage" checked />
+          <span><b>Chômage :</b> &lt; 4,5 % (Centre, Droite, ED) / &gt; 6 % (Gauche, EG)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="f_prop" checked />
+          <span><b>Propriétaires :</b> &gt; 60 % (Centre, Droite) / &lt; 40 % (Gauche, EG)</span>
+        </label>
+      </div>
+
+      <!-- 3. OPTIONS DE REPORTS 2ND TOUR -->
+      <div class="card">
+        <h2><span>3. Options du 2nd tour (Désistements & Reports)</span></h2>
+        <div class="subtitle">Seuil légal : top 2 + tout bloc ≥ 12,5 % des inscrits</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="r_desistement" checked />
+          <span><b>Désistement républicain (triangulaire) :</b> le 3e qualifié hors ED se retire pour faire barrage à l'ED</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="r_eg_g" checked />
+          <span><b>Union de la gauche :</b> report mutuel fort Extrême gauche ↔ Gauche (80 %)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="r_g_centre_ed" checked />
+          <span><b>Barrage Gauche/EG → Centre :</b> face à l'ED, Gauche &amp; EG se reportent sur le Centre (65 %)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="r_centre_g_ed" checked />
+          <span><b>Barrage Centre → Gauche/EG :</b> face à l'ED, le Centre se reporte sur Gauche (60 %) / EG (40 %)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="r_centre_droite" checked />
+          <span><b>Report Centre ↔ Droite :</b> report mutuel fort entre Centre et Droite (75 %)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="r_droite_ed" />
+          <span><b>Report Droite → Extrême droite :</b> la Droite éliminée se reporte vers l'ED (55 % face à gauche, 30 % face au centre)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="r_droite_barrage" checked />
+          <span><b>Barrage Droite → Centre/Gauche :</b> face à l'ED, la Droite se reporte sur le Centre (65 %) / Gauche (30 %)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="r_ed_droite" checked />
+          <span><b>Report Extrême droite → Droite :</b> si l'ED est éliminée, report vers la Droite (60 %)</span>
+        </label>
+      </div>
+
+      <!-- 4. PROJECTIONS CIRCONSCRIPTIONS -->
+      <div class="card">
+        <h2>
+          <span>4. Projections par circonscription</span>
+          <span class="badge-bascule" id="basculeCount">0 bascule</span>
+        </h2>
+        <div class="subtitle">Résultats simulés T1 et T2 (pondérés par inscrits × participation 2024)</div>
+        <div id="circoResults"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const BLOCS = [
+      { cle: "vote_extreme_gauche", nom: "Extrême gauche", court: "EG", couleur: "#dc2626" },
+      { cle: "vote_gauche", nom: "Gauche", court: "Gauche", couleur: "#f472b6" },
+      { cle: "vote_centre", nom: "Centre (ENS)", court: "Centre", couleur: "#f97316" },
+      { cle: "vote_droite", nom: "Droite (LR/DVD)", court: "Droite", couleur: "#2563eb" },
+      { cle: "vote_extreme_droite", nom: "Extrême droite", court: "ED", couleur: "#090d16" }
+    ];
+    const BLOC_MAP = Object.fromEntries(BLOCS.map(b => [b.cle, b]));
+
+    const deltas = {};
+    BLOCS.forEach(b => deltas[b.cle] = 0);
+
+    let geoData = null;
+    let geoLayer = null;
+    let moyRevenuDep = null;
+    let mapMode = "T1"; // "T1" ou "T2"
+
+    const map = L.map("map").setView([44.28, 2.68], 9);
+    L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}", {
+      maxZoom: 18, attribution: "&copy; IGN-F/Géoplateforme"
+    }).addTo(map);
+    const hoverTT = L.tooltip({ sticky: true, direction: "top", offset: [0, -10], className: "hover-tt", opacity: 0.98 });
+
+    function initSliders() {
+      const container = document.getElementById("slidersContainer");
+      container.innerHTML = BLOCS.map(b => `
+        <div class="slider-row">
+          <div class="slider-head">
+            <span><span class="dot" style="background:${b.couleur}"></span>${b.nom}</span>
+            <span id="val_${b.cle}">0 pt</span>
+          </div>
+          <input type="range" id="sl_${b.cle}" min="-20" max="20" step="0.5" value="0" />
+        </div>
+      `).join("");
+
+      BLOCS.forEach(b => {
+        const sl = document.getElementById("sl_" + b.cle);
+        sl.addEventListener("input", () => {
+          const v = parseFloat(sl.value);
+          deltas[b.cle] = v;
+          document.getElementById("val_" + b.cle).textContent = (v > 0 ? "+" : "") + v + " pt" + (Math.abs(v) > 1 ? "s" : "");
+          simuler();
+        });
+      });
+    }
+
+    function calculerBonusInsee(d24) {
+      const w = parseFloat(document.getElementById("inseeWeight").value) || 0;
+      const bonus = { vote_extreme_gauche: 0, vote_gauche: 0, vote_centre: 0, vote_droite: 0, vote_extreme_droite: 0 };
+      if (w === 0) return bonus;
+
+      if (document.getElementById("f_revenu").checked && typeof d24.revenu_median_eur === "number" && moyRevenuDep !== null) {
+        if (d24.revenu_median_eur > moyRevenuDep) {
+          bonus.vote_centre += w; bonus.vote_droite += w; bonus.vote_extreme_droite += w;
+        } else if (d24.revenu_median_eur < moyRevenuDep) {
+          bonus.vote_gauche += w; bonus.vote_extreme_gauche += w; bonus.vote_extreme_droite += w * 0.5;
+        }
+      }
+      if (document.getElementById("f_demo").checked && typeof d24.evol_demographique_pct === "number") {
+        if (d24.evol_demographique_pct < 0) {
+          bonus.vote_centre += w; bonus.vote_droite += w; bonus.vote_extreme_droite += w;
+        } else if (d24.evol_demographique_pct > 0.2) {
+          bonus.vote_gauche += w; bonus.vote_extreme_gauche += w;
+        }
+      }
+      if (document.getElementById("f_retraites").checked && typeof d24.taux_retraites_pct === "number") {
+        if (d24.taux_retraites_pct > 30) {
+          bonus.vote_extreme_droite += w;
+        } else if (d24.taux_retraites_pct < 30) {
+          bonus.vote_centre += w; bonus.vote_gauche += w; bonus.vote_extreme_gauche += w;
+        }
+      }
+      if (document.getElementById("f_chomage").checked && typeof d24.taux_chomage_pct === "number") {
+        if (d24.taux_chomage_pct < 4.5) {
+          bonus.vote_centre += w; bonus.vote_droite += w; bonus.vote_extreme_droite += w;
+        } else if (d24.taux_chomage_pct > 6) {
+          bonus.vote_gauche += w; bonus.vote_extreme_gauche += w;
+        }
+      }
+      if (document.getElementById("f_prop").checked && typeof d24.taux_proprietaires_pct === "number") {
+        if (d24.taux_proprietaires_pct > 60) {
+          bonus.vote_centre += w; bonus.vote_droite += w;
+        } else if (d24.taux_proprietaires_pct < 40) {
+          bonus.vote_gauche += w; bonus.vote_extreme_gauche += w;
+        }
+      }
+      return bonus;
+    }
+
+    function simulerCommuneT1(d24) {
+      const bonusInsee = calculerBonusInsee(d24);
+      const raw = {};
+      let sum = 0;
+      BLOCS.forEach(b => {
+        const base = typeof d24[b.cle] === "number" ? d24[b.cle] : 0;
+        const v = Math.max(0, base + deltas[b.cle] + bonusInsee[b.cle]);
+        raw[b.cle] = v;
+        sum += v;
+      });
+      const res = {};
+      BLOCS.forEach(b => { res[b.cle] = sum > 0 ? Math.round((raw[b.cle] / sum) * 1000) / 10 : 0; });
+      return res;
+    }
+
+    function getLeader(scores, allowedKeys = null) {
+      let best = null;
+      const list = allowedKeys ? BLOCS.filter(b => allowedKeys.includes(b.cle)) : BLOCS;
+      list.forEach(b => {
+        const v = scores[b.cle] || 0;
+        if (!best || v > best.score) best = { cle: b.cle, nom: b.nom, court: b.court, couleur: b.couleur, score: v };
+      });
+      return best;
+    }
+
+    // Calcule les scores du 2nd tour à partir des scores T1 et de la liste des qualifiés
+    function calculerT2(scoresT1, qualifies) {
+      const opts = {
+        eg_g: document.getElementById("r_eg_g").checked,
+        g_centre_ed: document.getElementById("r_g_centre_ed").checked,
+        centre_g_ed: document.getElementById("r_centre_g_ed").checked,
+        centre_droite: document.getElementById("r_centre_droite").checked,
+        droite_ed: document.getElementById("r_droite_ed").checked,
+        droite_barrage: document.getElementById("r_droite_barrage").checked,
+        ed_droite: document.getElementById("r_ed_droite").checked
+      };
+      const hasED = qualifies.includes("vote_extreme_droite");
+      const rawT2 = {};
+      qualifies.forEach(q => rawT2[q] = scoresT1[q] || 0);
+
+      // Reports des blocs non qualifiés (ou désistés)
+      BLOCS.forEach(b => {
+        const from = b.cle;
+        if (qualifies.includes(from)) return;
+        const voix = scoresT1[from] || 0;
+        if (voix <= 0) return;
+
+        const weights = {};
+        qualifies.forEach(q => weights[q] = 0);
+
+        if (from === "vote_extreme_gauche") {
+          if (opts.eg_g && qualifies.includes("vote_gauche")) weights["vote_gauche"] += 0.80;
+          else if (opts.g_centre_ed && hasED && qualifies.includes("vote_centre")) weights["vote_centre"] += 0.55;
+        } else if (from === "vote_gauche") {
+          if (opts.eg_g && qualifies.includes("vote_extreme_gauche")) weights["vote_extreme_gauche"] += 0.80;
+          if (opts.g_centre_ed && hasED && qualifies.includes("vote_centre")) weights["vote_centre"] += 0.65;
+        } else if (from === "vote_centre") {
+          if (opts.centre_droite && qualifies.includes("vote_droite")) weights["vote_droite"] += 0.75;
+          if (opts.centre_g_ed && hasED) {
+            if (qualifies.includes("vote_gauche")) weights["vote_gauche"] += 0.60;
+            if (qualifies.includes("vote_extreme_gauche")) weights["vote_extreme_gauche"] += 0.40;
+          }
+        } else if (from === "vote_droite") {
+          if (opts.centre_droite && qualifies.includes("vote_centre")) weights["vote_centre"] += 0.75;
+          if (opts.droite_barrage && hasED) {
+            if (qualifies.includes("vote_centre")) weights["vote_centre"] = Math.max(weights["vote_centre"], 0.65);
+            else if (qualifies.includes("vote_gauche")) weights["vote_gauche"] += 0.30;
+          }
+          if (opts.droite_ed && qualifies.includes("vote_extreme_droite")) {
+            const faceGauche = qualifies.includes("vote_gauche") || qualifies.includes("vote_extreme_gauche");
+            weights["vote_extreme_droite"] += faceGauche ? 0.55 : 0.30;
+          }
+        } else if (from === "vote_extreme_droite") {
+          if (opts.ed_droite && qualifies.includes("vote_droite")) weights["vote_droite"] += 0.60;
+        }
+
+        // Plafonne la somme des reports à 1.0 (le reste = abstention / blancs)
+        const sumW = Object.values(weights).reduce((a, x) => a + x, 0);
+        const factor = sumW > 1 ? 1 / sumW : 1;
+        qualifies.forEach(q => { rawT2[q] += voix * weights[q] * factor; });
+      });
+
+      const totalT2 = Object.values(rawT2).reduce((a, x) => a + x, 0);
+      const resT2 = {};
+      qualifies.forEach(q => {
+        resT2[q] = totalT2 > 0 ? Math.round((rawT2[q] / totalT2) * 1000) / 10 : 0;
+      });
+      return resT2;
+    }
+
+    function simuler() {
+      const showBascules = document.getElementById("highlightBascules").checked;
+      const optDesist = document.getElementById("r_desistement").checked;
+      const agg = {};
+      let nbBascules = 0;
+
+      // 1. Calcul T1 par commune et agrégation par circonscription
+      geoData.features.forEach(f => {
+        const p = f.properties;
+        const d24 = p.historique?.["2024"] || {};
+        const simT1 = simulerCommuneT1(d24);
+        const lead24 = getLeader(d24);
+        const leadT1 = getLeader(simT1);
+        const bascule = lead24 && leadT1 && lead24.cle !== leadT1.cle;
+        if (bascule) nbBascules++;
+
+        f._sim = { t1: simT1, lead24, leadT1, bascule, d24 };
+
+        const c = p.code_circo || "Autre";
+        if (!agg[c]) {
+          agg[c] = { poids: 0, inscrits: 0, votants: 0 };
+          BLOCS.forEach(b => agg[c][b.cle] = 0);
+        }
+        const ins = p.inscrits || p.population || 100;
+        const part = d24.participation_pct || 65;
+        const poids = ins * (part / 100);
+        agg[c].poids += poids;
+        agg[c].inscrits += ins;
+        agg[c].votants += poids;
+        BLOCS.forEach(b => agg[c][b.cle] += simT1[b.cle] * poids);
+      });
+
+      document.getElementById("basculeCount").textContent = `${nbBascules} bascule${nbBascules > 1 ? "s" : ""}`;
+
+      // 2. Détermination des qualifiés T2 par circonscription
+      const circoInfo = {};
+      Object.keys(agg).sort().forEach(c => {
+        const scoresT1 = {};
+        BLOCS.forEach(b => scoresT1[b.cle] = agg[c].poids > 0 ? Math.round((agg[c][b.cle] / agg[c].poids) * 10) / 10 : 0);
+        const partMoy = agg[c].inscrits > 0 ? (agg[c].votants / agg[c].inscrits) * 100 : 65;
+
+        const ranked = BLOCS.map(b => ({ cle: b.cle, score: scoresT1[b.cle] })).sort((a, b) => b.score - a.score);
+        // Top 2 + tout bloc >= 12.5% des inscrits
+        let qualifies = ranked
+          .filter((item, idx) => idx < 2 || (item.score * partMoy / 100) >= 12.5)
+          .map(item => item.cle);
+
+        let desistement = null;
+        if (optDesist && qualifies.length >= 3 && qualifies.includes("vote_extreme_droite")) {
+          // On garde l'ED et le meilleur candidat hors ED (le 3e se désiste)
+          const nonED = qualifies.filter(k => k !== "vote_extreme_droite");
+          desistement = nonED.slice(1);
+          qualifies = ["vote_extreme_droite", nonED[0]];
+        }
+
+        const scoresT2 = calculerT2(scoresT1, qualifies);
+        const leadT1 = getLeader(scoresT1);
+        const leadT2 = getLeader(scoresT2, qualifies);
+        circoInfo[c] = { scoresT1, scoresT2, qualifies, desistement, leadT1, leadT2 };
+      });
+
+      // 3. Calcul T2 par commune (selon les qualifiés de sa circonscription)
+      geoData.features.forEach(f => {
+        const c = f.properties.code_circo || "Autre";
+        const qual = circoInfo[c]?.qualifies || [];
+        const simT2 = calculerT2(f._sim.t1, qual);
+        f._sim.t2 = simT2;
+        f._sim.qualifies = qual;
+        f._sim.leadT2 = getLeader(simT2, qual);
+      });
+
+      // 4. Mise à jour de la carte
+      if (geoLayer) map.removeLayer(geoLayer);
+      geoLayer = L.geoJSON(geoData, {
+        style: f => {
+          const s = f._sim;
+          const lead = mapMode === "T2" ? s.leadT2 : s.leadT1;
+          const isBasc = mapMode === "T1" && showBascules && s.bascule;
+          return {
+            fillColor: lead ? lead.couleur : "#cbd5e1",
+            weight: isBasc ? 2.6 : 0.8,
+            color: isBasc ? "#facc15" : "#1e293b",
+            fillOpacity: lead ? Math.max(0.5, Math.min(0.95, lead.score / (mapMode === "T2" ? 65 : 50))) : 0.35
+          };
+        },
+        onEachFeature: (f, layer) => {
+          const p = f.properties;
+          const s = f._sim;
+          const d = s.d24;
+          layer.on("mouseover", e => {
+            let lignes = "";
+            if (mapMode === "T2") {
+              lignes = `<div style="color:#93c5fd;font-weight:700;margin:3px 0;">2nd tour simulé :</div>` +
+                s.qualifies
+                  .map(k => ({ ...BLOC_MAP[k], v: s.t2[k] }))
+                  .sort((a, b) => b.v - a.v)
+                  .map(b => `<div><span class="dot" style="background:${b.couleur}"></span>${b.nom} : <b>${b.v} %</b></div>`)
+                  .join("");
+            } else {
+              const infoBasc = s.bascule ? `<div style="color:#facc15;margin-bottom:4px;">⚡ Bascule T1 : ${s.lead24.nom} → ${s.leadT1.nom}</div>` : "";
+              lignes = infoBasc + BLOCS
+                .map(b => ({ ...b, v: s.t1[b.cle] }))
+                .sort((a, b) => b.v - a.v)
+                .map(b => `<div><span class="dot" style="background:${b.couleur}"></span>${b.nom} : <b>${b.v} %</b></div>`)
+                .join("");
+            }
+            const inseeLine = `<div class="insee-meta">Rev: ${d.revenu_median_eur ?? "—"}€ · Dém: ${d.evol_demographique_pct ?? "—"}% · 65+: ${d.taux_retraites_pct ?? "—"}% · Chôm: ${d.taux_chomage_pct ?? "—"}% · Prop: ${d.taux_proprietaires_pct ?? "—"}%</div>`;
+            hoverTT.setContent(
+              `<div><b>${p.nom_commune}</b> · Circo <b>${p.code_circo || "?"}</b></div>` + lignes + inseeLine
+            ).setLatLng(e.latlng).addTo(map);
+          });
+          layer.on("mousemove", e => hoverTT.setLatLng(e.latlng));
+          layer.on("mouseout", () => map.removeLayer(hoverTT));
+        }
+      }).addTo(map);
+
+      // 5. Rendu du panneau Circonscriptions (T1 + T2)
+      const htmlCircos = Object.keys(circoInfo).sort().map(c => {
+        const ci = circoInfo[c];
+        const barreT1 = BLOCS.map(b => `<div style="width:${ci.scoresT1[b.cle]}%;background:${b.couleur};"></div>`).join("");
+        const detailT1 = BLOCS.map(b => ({ ...b, v: ci.scoresT1[b.cle] })).sort((a, b) => b.v - a.v)
+          .map(b => `<span><span class="dot" style="background:${b.couleur}"></span>${b.v}%</span>`).join("");
+
+        const configLabel = ci.qualifies.length === 2 ? "Duel" : (ci.qualifies.length === 3 ? "Triangulaire" : `${ci.qualifies.length} qualifiés`);
+        const desistTxt = ci.desistement?.length ? ` (désist. ${ci.desistement.map(k => BLOC_MAP[k].court).join(", ")})` : "";
+        const barreT2 = ci.qualifies.map(k => `<div style="width:${ci.scoresT2[k]}%;background:${BLOC_MAP[k].couleur};"></div>`).join("");
+        const detailT2 = ci.qualifies.map(k => ({ ...BLOC_MAP[k], v: ci.scoresT2[k] })).sort((a, b) => b.v - a.v)
+          .map(b => `<span><span class="dot" style="background:${b.couleur}"></span><b>${b.court} ${b.v}%</b></span>`).join("");
+
+        return `
+          <div class="circo-box">
+            <div class="circo-head">
+              <span>Circonscription ${c}</span>
+              <span class="badge-config">${configLabel}${desistTxt}</span>
+            </div>
+            <div class="tour-tag">
+              <span>1er tour</span>
+              <span style="color:${ci.leadT1.couleur}">${ci.leadT1.nom} (${ci.leadT1.score}%)</span>
+            </div>
+            <div class="bar-wrap">${barreT1}</div>
+            <div class="scores-mini">${detailT1}</div>
+
+            <div class="t2-box">
+              <div class="tour-tag">
+                <span>2nd tour (Élu simulé)</span>
+                <span style="color:${ci.leadT2.couleur}">★ ${ci.leadT2.nom} (${ci.leadT2.score}%)</span>
+              </div>
+              <div class="bar-wrap">${barreT2}</div>
+              <div class="scores-mini">${detailT2}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("circoResults").innerHTML = htmlCircos;
+    }
+
+    initSliders();
+
+    document.getElementById("btnMapT1").addEventListener("click", () => {
+      mapMode = "T1";
+      document.getElementById("btnMapT1").classList.add("active");
+      document.getElementById("btnMapT2").classList.remove("active");
+      simuler();
+    });
+    document.getElementById("btnMapT2").addEventListener("click", () => {
+      mapMode = "T2";
+      document.getElementById("btnMapT2").classList.add("active");
+      document.getElementById("btnMapT1").classList.remove("active");
+      simuler();
+    });
+
+    [
+      "highlightBascules", "f_revenu", "f_demo", "f_retraites", "f_chomage", "f_prop",
+      "r_desistement", "r_eg_g", "r_g_centre_ed", "r_centre_g_ed", "r_centre_droite",
+      "r_droite_ed", "r_droite_barrage", "r_ed_droite"
+    ].forEach(id => document.getElementById(id).addEventListener("change", simuler));
+
+    document.getElementById("inseeWeight").addEventListener("input", e => {
+      const v = parseFloat(e.target.value);
+      document.getElementById("inseeWeightVal").textContent = v + " pt" + (v > 1 ? "s" : "");
+      simuler();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      BLOCS.forEach(b => {
+        deltas[b.cle] = 0;
+        document.getElementById("sl_" + b.cle).value = 0;
+        document.getElementById("val_" + b.cle).textContent = "0 pt";
+      });
+      document.getElementById("inseeWeight").value = 0;
+      document.getElementById("inseeWeightVal").textContent = "0 pt";
+      simuler();
+    });
+
+    fetch("./aveyron_communes.geojson?_=" + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        geoData = data;
+        const revs = geoData.features
+          .map(f => f.properties?.historique?.["2024"]?.revenu_median_eur)
+          .filter(v => typeof v === "number" && !isNaN(v));
+        if (revs.length > 0) {
+          moyRevenuDep = Math.round(revs.reduce((a, b) => a + b, 0) / revs.length);
+          document.getElementById("avgRevLabel").textContent = `moy. revenu dép. : ${moyRevenuDep.toLocaleString("fr-FR")} €`;
+        }
+        simuler();
+        map.fitBounds(geoLayer.getBounds(), { padding: [20, 20] });
+      });
+  </script>
+</body>
+</html>
