@@ -266,7 +266,6 @@
     }
 
     function simulerCommuneT1(d24) {
-      window.simulerCommuneT1 = window.simulerCommuneT1 || simulerCommuneT1;
       const bonusInsee = calculerBonusInsee(d24);
       const raw = {};
       let sum = 0;
@@ -357,7 +356,6 @@
     }
 
     function simuler() {
-      window.simuler = simuler;
       const showBascules = document.getElementById("highlightBascules").checked;
       const optDesist = document.getElementById("r_desistement").checked;
       const agg = {};
@@ -367,7 +365,7 @@
       geoData.features.forEach(f => {
         const p = f.properties;
         const d24 = p.historique?.["2024"] || {};
-        const simT1 = simulerCommuneT1(d24, propCom);
+        const simT1 = simulerCommuneT1(d24);
         const lead24 = getLeader(d24);
         const leadT1 = getLeader(simT1);
         const bascule = lead24 && leadT1 && lead24.cle !== leadT1.cle;
@@ -580,10 +578,8 @@
     });
     refresh();
   }).catch(() => {});
-  const origSim = (typeof window.simulerCommuneT1 === "function")
-    ? window.simulerCommuneT1
-    : (typeof simulerCommuneT1 === "function" ? simulerCommuneT1 : null);
-  if (origSim) {
+  const origSim = window.simulerCommuneT1;
+  if (typeof origSim === "function") {
     window.simulerCommuneT1 = function(d24, propCom) {
       const baseRes = origSim(d24, propCom);
       const w = parseFloat(document.getElementById("extraWeight")?.value) || 0;
@@ -619,108 +615,5 @@
   document.getElementById("uncheckAllExtra")?.addEventListener("click", () => { document.querySelectorAll(".x-lever").forEach(el => el.checked = false); refresh(); });
 })();
 </script>
-
-<script>
-(function() {
-  if (window.__hook2bisCarteActif) return;
-  window.__hook2bisCarteActif = true;
-
-  function majBadge2bis() {
-    var slider = document.getElementById("extraWeight");
-    var badge = document.getElementById("extraWeightVal");
-    if (slider && badge) {
-      var v = parseFloat(slider.value) || 0;
-      badge.textContent = v.toFixed(2).replace(/\.00$/, "") + " pt" + (v > 1 ? "s" : "");
-    }
-    var levers = Array.prototype.slice.call(document.querySelectorAll(".x-lever"));
-    var actif = levers.filter(function(el) { return el.checked; }).length;
-    var cnt = document.getElementById("extraActiveCount");
-    if (cnt) cnt.textContent = actif + "/" + levers.length + " actifs";
-  }
-
-  function relancerCarte() {
-    majBadge2bis();
-    if (typeof window.simuler === "function") {
-      window.simuler();
-    } else if (typeof simuler === "function") {
-      simuler();
-    }
-  }
-
-  var wSlider = document.getElementById("extraWeight");
-  if (wSlider) {
-    wSlider.addEventListener("input", relancerCarte);
-    wSlider.addEventListener("change", relancerCarte);
-  }
-  Array.prototype.forEach.call(document.querySelectorAll(".x-lever"), function(cb) {
-    cb.addEventListener("change", relancerCarte);
-  });
-  var btnAll = document.getElementById("checkAllExtra");
-  if (btnAll) {
-    btnAll.addEventListener("click", function() {
-      Array.prototype.forEach.call(document.querySelectorAll(".x-lever"), function(cb) { cb.checked = true; });
-      relancerCarte();
-    });
-  }
-  var btnNone = document.getElementById("uncheckAllExtra");
-  if (btnNone) {
-    btnNone.addEventListener("click", function() {
-      Array.prototype.forEach.call(document.querySelectorAll(".x-lever"), function(cb) { cb.checked = false; });
-      relancerCarte();
-    });
-  }
-
-  majBadge2bis();
-})();
-</script>
-
-
-<script>
-(function () {
-  if (window.__forcerImpact2bis) return;
-  window.__forcerImpact2bis = true;
-
-  function majAffichageEtCarte() {
-    var slider = document.getElementById("extraWeight");
-    var label = document.getElementById("extraWeightVal");
-    if (slider && label) {
-      var val = parseFloat(slider.value) || 0;
-      label.textContent = val + " pt" + (val > 1 ? "s" : "");
-    }
-    var checked = Array.prototype.slice.call(document.querySelectorAll(".x-lever")).filter(function (c) { return c.checked; }).length;
-    var total = document.querySelectorAll(".x-lever").length;
-    var badge = document.getElementById("extraActiveCount");
-    if (badge) badge.textContent = checked + "/" + total + " actifs";
-
-    if (typeof window.simuler === "function") {
-      window.simuler();
-    } else if (typeof simuler === "function") {
-      simuler();
-    }
-  }
-
-  var s = document.getElementById("extraWeight");
-  if (s) {
-    s.addEventListener("input", majAffichageEtCarte);
-    s.addEventListener("change", majAffichageEtCarte);
-  }
-  Array.prototype.forEach.call(document.querySelectorAll(".x-lever"), function (cb) {
-    cb.addEventListener("change", majAffichageEtCarte);
-  });
-  var bAll = document.getElementById("checkAllExtra");
-  if (bAll) bAll.addEventListener("click", function () {
-    Array.prototype.forEach.call(document.querySelectorAll(".x-lever"), function (c) { c.checked = true; });
-    majAffichageEtCarte();
-  });
-  var bNone = document.getElementById("uncheckAllExtra");
-  if (bNone) bNone.addEventListener("click", function () {
-    Array.prototype.forEach.call(document.querySelectorAll(".x-lever"), function (c) { c.checked = false; });
-    majAffichageEtCarte();
-  });
-
-  window.addEventListener("load", majAffichageEtCarte);
-})();
-</script>
-
 </body>
 </html>
