@@ -46,61 +46,48 @@
 <body>
   <header>
     <h1>Simulateur Législatives (T1 & T2) — Aveyron (12)</h1>
-    <div class="header-right">
-      <div class="tour-switch">
-        <button class="tour-btn active" id="btnMapT1">Carte : 1er tour</button>
-        <button class="tour-btn" id="btnMapT2">Carte : 2nd tour</button>
-      </div>
-      <div class="nav-links"><a href="./index.html">← Observatoire</a></div>
-    </div>
+    
   </header>
   <main>
-    <div id="map"></div>
+    
     <aside>
       <!-- 1. CURSEURS 1ER TOUR -->
-      <div class="card">
-        <h2>
-          <span>1. Dynamique par bloc (1er tour vs 2024)</span>
-          <button class="reset-btn" id="resetBtn">Réinitialiser</button>
-        </h2>
-        <div class="subtitle">Ajustez les rapports de force en points de %</div>
-        <div id="slidersContainer"></div>
-        <label class="toggle-row" style="margin-top:8px;font-weight:600;">
-          <input type="checkbox" id="highlightBascules" checked />
-          <span>Surligner en jaune les communes qui basculent (vs 2024 T1)</span>
-        </label>
-      </div>
+      
 
       <!-- 2. PONDÉRATION INSEE -->
-      <div class="card">
-        <h2>
-          <span>2. Pondération socio-démographique (INSEE)</span>
-          <span id="inseeWeightVal" style="font-size:0.82rem;color:#2563eb;">1.5 pt</span>
-        </h2>
-        <div class="subtitle">Intensité par critère actif (<span id="avgRevLabel">moyenne dép. en cours...</span>)</div>
-        <div class="slider-row">
-          <input type="range" id="inseeWeight" min="0" max="5" step="0.5" value="1.5" />
+      
+
+      </div>
+      
+
+      
+
+
+      
+
+
+      
+      <div class="card" id="extraLeversCard">
+        <h2><span>2bis. Leviers additionnels (Open Data)</span><span id="extraWeightVal" style="font-size:0.82rem;color:#2563eb;">2.0 pts</span></h2>
+        <div class="subtitle" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Intensité par levier coché (<span id="extraActiveCount">14/14 actifs</span>)</span>
+          <span><button type="button" class="reset-btn" id="checkAllExtra">Tout</button> <button type="button" class="reset-btn" id="uncheckAllExtra">Aucun</button></span>
         </div>
-        <label class="toggle-row">
-          <input type="checkbox" id="f_revenu" checked />
-          <span><b>Revenu médian :</b> &gt; moy. dép. (Centre, Droite, ED) / &lt; moy. (Gauche, EG, un peu ED)</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="f_demo" checked />
-          <span><b>Évol. démographique :</b> &lt; 0 % (Centre, Droite, ED) / &gt; 0,2 % (Gauche, EG)</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="f_retraites" checked />
-          <span><b>Retraités (65+) :</b> &gt; 30 % (ED) / &lt; 30 % (Centre, Gauche, EG)</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="f_chomage" checked />
-          <span><b>Chômage :</b> &lt; 4,5 % (Centre, Droite, ED) / &gt; 6 % (Gauche, EG)</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="f_prop" checked />
-          <span><b>Propriétaires :</b> &gt; 60 % (Centre, Droite) / &lt; 40 % (Gauche, EG)</span>
-        </label>
+        <div class="slider-row"><input type="range" id="extraWeight" min="0" max="5" step="0.25" value="2.0" /></div>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_diplome" checked /><span><b>Diplômes :</b> sup. élevé (Centre, Gauche) / sans diplôme élevé (ED)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_csp" checked /><span><b>CSP :</b> Agriculteurs (Droite, ED) · Cadres (Centre, Gauche) · Ouvriers/Empl. (ED, EG)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_precarite" checked /><span><b>Précarité emploi :</b> supérieure à la moy. dép. (EG, ED)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_voiture" checked /><span><b>Mobilité voiture :</b> &gt; 80 % (Droite, ED) / &lt; 65 % (Gauche, EG, Centre)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_equip" checked /><span><b>Équipements &amp; services (BPE) :</b> faible accès (ED) / fort accès (Centre, Gauche)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_habitat" checked /><span><b>Habitat &amp; densité :</b> maisons &gt; 75 % (Droite, ED) / habitat dense (Gauche, EG)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_vacance" checked /><span><b>Vacance &amp; rés. secondaires :</b> vacance &gt; 12 % (ED) / rés. sec. &gt; 15 % (Droite, Centre)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_famille" checked /><span><b>Structure familiale :</b> personnes seules / monoparentales &gt; moy. dép. (EG, ED)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_immo" checked /><span><b>Prix immobilier (DVF €/m²) :</b> &gt; moy. dép. (Centre, Droite) / &lt; moy. (ED, EG)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_delinq" checked /><span><b>Délinquance (SSMSI) :</b> &gt; moy. dép. pour 1 000 hab. (Droite, ED)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_fisc" checked /><span><b>Fiscalité locale (TFB) :</b> taxe foncière &gt; moy. dép. (Droite, ED)</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_momentum" checked /><span><b>Momentum 2017–2024 :</b> prolonge la pente historique locale de chaque bloc</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_euro" checked /><span><b>Effet candidat (vs Europ. 2024) :</b> prime au bloc surperformant localement</span></label>
+        <label class="toggle-row"><input type="checkbox" class="x-lever" id="x_maire" checked /><span><b>Ancrage municipal :</b> bonus au bloc en tête aux municipales sur la commune</span></label>
       </div>
 
       <!-- 3. OPTIONS DE REPORTS 2ND TOUR -->
@@ -150,6 +137,9 @@
         <div class="subtitle">Résultats simulés T1 et T2 (pondérés par inscrits × participation 2024)</div>
         <div id="circoResults"></div>
       </div>
+      </div>
+      </div>
+
     </aside>
   </main>
 
@@ -169,6 +159,64 @@
     let geoData = null;
     let geoLayer = null;
     let moyRevenuDep = null;
+    let extraData = {};
+    let extraMoy = {};
+
+    function initExtraMoyennes() {
+        const vals = Object.values(extraData || {}).map(d => d && d[k]).filter(v => typeof v === "number" && !isNaN(v));
+        extraMoy[k] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+      });
+    }
+
+    function updateExtraBadge() {
+      const boxes = Array.from(document.querySelectorAll(".x-lever"));
+      const act = boxes.filter(b => b.checked).length;
+      if (el) el.textContent = act + "/" + boxes.length + " actifs";
+    }
+
+    function calculerBonusExtra(propCom) {
+      const bonus = { vote_extreme_gauche: 0, vote_gauche: 0, vote_centre: 0, vote_droite: 0, vote_extreme_droite: 0 };
+      if (!propCom) return bonus;
+      if (w === 0) return bonus;
+      const code = String(propCom.code_commune || "").padStart(5, "0");
+      const ex = (extraData && extraData[code]) || {};
+      const h = propCom.historique || {};
+      const on = id => !!document.getElementById(id)?.checked;
+      const sup = k => typeof ex[k] === "number" && extraMoy[k] !== null && ex[k] > extraMoy[k];
+
+        if (sup("taux_sans_diplome_pct")) bonus.vote_extreme_droite += w;
+      }
+        if (sup("taux_agriculteurs_pct")) { bonus.vote_droite += w; bonus.vote_extreme_droite += w * 0.5; }
+        if (sup("taux_cadres_pct")) { bonus.vote_centre += w; bonus.vote_gauche += w * 0.75; }
+        if (sup("taux_ouvriers_employes_pct")) { bonus.vote_extreme_droite += w; bonus.vote_extreme_gauche += w * 0.5; }
+      }
+      }
+        if (ex.equipements_1000_hab < extraMoy.equipements_1000_hab) bonus.vote_extreme_droite += w;
+        else bonus.vote_centre += w * 0.75;
+      }
+        if (ex.taux_maisons_pct > 75) { bonus.vote_droite += w * 0.75; bonus.vote_extreme_droite += w * 0.75; }
+        else if (ex.taux_maisons_pct < 55) { bonus.vote_gauche += w; bonus.vote_extreme_gauche += w; }
+      }
+        if (typeof ex.taux_logements_vacants_pct === "number" && ex.taux_logements_vacants_pct > 12) bonus.vote_extreme_droite += w;
+        if (typeof ex.taux_residences_secondaires_pct === "number" && ex.taux_residences_secondaires_pct > 15) { bonus.vote_droite += w * 0.75; bonus.vote_centre += w * 0.75; }
+      }
+        bonus.vote_extreme_gauche += w * 0.75; bonus.vote_extreme_droite += w * 0.5;
+      }
+        else { bonus.vote_extreme_droite += w * 0.75; bonus.vote_extreme_gauche += w * 0.5; }
+      }
+        BLOCS.forEach(b => {
+          if (typeof h["2017"][b.cle] === "number" && typeof h["2024"][b.cle] === "number")
+            bonus[b.cle] += Math.max(-2, Math.min(2, (h["2024"][b.cle] - h["2017"][b.cle]) / 10)) * w;
+        });
+      }
+        BLOCS.forEach(b => {
+          const ecart = (h["2024"][b.cle] || 0) - (ex.euro2024[b.cle] || 0);
+          if (ecart > 3) bonus[b.cle] += Math.min(2, ecart / 8) * w;
+        });
+      }
+      return bonus;
+    }
+
     let mapMode = "T1"; // "T1" ou "T2"
 
     const map = L.map("map").setView([44.28, 2.68], 9);
@@ -243,13 +291,15 @@
       return bonus;
     }
 
-    function simulerCommuneT1(d24) {
+    function simulerCommuneT1(d24, propCom) {
+      const __b2bis = (typeof window.__getExtraBonus === 'function') ? window.__getExtraBonus(arguments[1] || (typeof propCom !== 'undefined' ? propCom : null)) : null;
+      const bonusExtra = calculerBonusExtra(propCom);
       const bonusInsee = calculerBonusInsee(d24);
       const raw = {};
       let sum = 0;
       BLOCS.forEach(b => {
         const base = typeof d24[b.cle] === "number" ? d24[b.cle] : 0;
-        const v = Math.max(0, base + deltas[b.cle] + bonusInsee[b.cle]);
+        const v = Math.max(0, base + deltas[b.cle] + bonusInsee[b.cle] + bonusExtra[b.cle] + bonusExtra[b.cle] + bonusExtra[b.cle]);
         raw[b.cle] = v;
         sum += v;
       });
@@ -343,7 +393,7 @@
       geoData.features.forEach(f => {
         const p = f.properties;
         const d24 = p.historique?.["2024"] || {};
-        const simT1 = simulerCommuneT1(d24);
+        const simT1 = simulerCommuneT1(d24, p);
         const lead24 = getLeader(d24);
         const leadT1 = getLeader(simT1);
         const bascule = lead24 && leadT1 && lead24.cle !== leadT1.cle;
@@ -516,6 +566,12 @@
       simuler();
     });
 
+      const v = parseFloat(e.target.value);
+      simuler();
+    });
+    document.querySelectorAll(".x-lever").forEach(el => el.addEventListener("change", () => { updateExtraBadge(); simuler(); }));
+    updateExtraBadge();
+
     document.getElementById("resetBtn").addEventListener("click", () => {
       BLOCS.forEach(b => {
         deltas[b.cle] = 0;
@@ -527,9 +583,12 @@
       simuler();
     });
 
-    fetch("./aveyron_communes.geojson?_=" + Date.now())
-      .then(r => r.json())
-      .then(data => {
+    Promise.all([
+      fetch("./aveyron_communes.geojson?_=" + Date.now()).then(r => r.json()),
+      fetch("./indicateurs_supplementaires_12.json?_=" + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+    ]).then(([data, extra]) => {
+        extraData = extra || {};
+        initExtraMoyennes();
         geoData = data;
         const revs = geoData.features
           .map(f => f.properties?.historique?.["2024"]?.revenu_median_eur)
@@ -542,5 +601,111 @@
         map.fitBounds(geoLayer.getBounds(), { padding: [20, 20] });
       });
   </script>
+
+<script>
+(function() {
+  const extraMoy = {};
+  const keys = [
+    "taux_cadres_pct","taux_ouvriers_employes_pct","taux_emploi_precaire_pct",
+    "equipements_1000_hab","densite_hab_km2","taux_menages_seuls_pct",
+  ];
+  keys.forEach(function(k) {
+    const vals = Object.values(extraData || {})
+      .map(function(d) { return d && d[k]; })
+      .filter(function(v) { return typeof v === "number" && !isNaN(v); });
+    extraMoy[k] = vals.length ? vals.reduce(function(a, b) { return a + b; }, 0) / vals.length : null;
+  });
+
+  window.__getExtraBonus = function(propCom) {
+    const bonus = {
+      vote_extreme_gauche: 0,
+      vote_gauche: 0,
+      vote_centre: 0,
+      vote_droite: 0,
+      vote_extreme_droite: 0
+    };
+    if (!w || !propCom) return bonus;
+    const ex = (extraData && extraData[String(propCom.code_commune || "").padStart(5, "0")]) || {};
+    const h = propCom.historique || {};
+    const on = function(id) { return !!document.getElementById(id)?.checked; };
+    const sup = function(k) { return typeof ex[k] === "number" && extraMoy[k] !== null && ex[k] > extraMoy[k]; };
+
+      if (sup("taux_sans_diplome_pct")) bonus.vote_extreme_droite += w;
+    }
+      if (sup("taux_agriculteurs_pct")) { bonus.vote_droite += w; bonus.vote_extreme_droite += w * 0.5; }
+      if (sup("taux_cadres_pct")) { bonus.vote_centre += w; bonus.vote_gauche += w * 0.75; }
+      if (sup("taux_ouvriers_employes_pct")) { bonus.vote_extreme_droite += w; bonus.vote_extreme_gauche += w * 0.5; }
+    }
+      bonus.vote_extreme_gauche += w;
+      bonus.vote_extreme_droite += w * 0.75;
+    }
+    }
+      if (ex.equipements_1000_hab < extraMoy.equipements_1000_hab) bonus.vote_extreme_droite += w;
+      else bonus.vote_centre += w * 0.75;
+    }
+      if (ex.taux_maisons_pct > 75) { bonus.vote_droite += w * 0.75; bonus.vote_extreme_droite += w * 0.75; }
+      else if (ex.taux_maisons_pct < 55) { bonus.vote_gauche += w; bonus.vote_extreme_gauche += w; }
+    }
+      if (typeof ex.taux_logements_vacants_pct === "number" && ex.taux_logements_vacants_pct > 12) bonus.vote_extreme_droite += w;
+      if (typeof ex.taux_residences_secondaires_pct === "number" && ex.taux_residences_secondaires_pct > 15) { bonus.vote_droite += w * 0.75; bonus.vote_centre += w * 0.75; }
+    }
+      bonus.vote_extreme_gauche += w * 0.75;
+      bonus.vote_extreme_droite += w * 0.5;
+    }
+      else { bonus.vote_extreme_droite += w * 0.75; bonus.vote_extreme_gauche += w * 0.5; }
+    }
+      bonus.vote_droite += w * 0.75;
+      bonus.vote_extreme_droite += w;
+    }
+      bonus.vote_droite += w * 0.5;
+      bonus.vote_extreme_droite += w * 0.75;
+    }
+      ["vote_extreme_gauche","vote_gauche","vote_centre","vote_droite","vote_extreme_droite"].forEach(function(k) {
+        if (typeof h["2017"][k] === "number" && typeof h["2024"][k] === "number") {
+          bonus[k] += Math.max(-2, Math.min(2, (h["2024"][k] - h["2017"][k]) / 10)) * w;
+        }
+      });
+    }
+      ["vote_extreme_gauche","vote_gauche","vote_centre","vote_droite","vote_extreme_droite"].forEach(function(k) {
+        const ecart = (h["2024"][k] || 0) - (ex.euro2024[k] || 0);
+        if (ecart > 3) bonus[k] += Math.min(2, ecart / 8) * w;
+      });
+    }
+      bonus[ex.bloc_municipal] += w;
+    }
+    return bonus;
+  };
+
+  function updateBadge() {
+    const all = Array.from(document.querySelectorAll(".x-lever"));
+    if (el) el.textContent = all.filter(function(x) { return x.checked; }).length + "/" + all.length + " actifs";
+    if (lbl) lbl.textContent = w + " pt" + (w > 1 ? "s" : "");
+  }
+
+  function runSim() {
+    updateBadge();
+    if (typeof simuler === "function") simuler();
+  }
+
+  if (slider) {
+    slider.addEventListener("input", runSim);
+    slider.addEventListener("change", runSim);
+  }
+  document.querySelectorAll(".x-lever").forEach(function(el) {
+    el.addEventListener("change", runSim);
+  });
+    document.querySelectorAll(".x-lever").forEach(function(el) { el.checked = true; });
+    runSim();
+  });
+    document.querySelectorAll(".x-lever").forEach(function(el) { el.checked = false; });
+    runSim();
+  });
+
+  updateBadge();
+  setTimeout(runSim, 250);
+})();
+</script>
+
+
 </body>
 </html>
